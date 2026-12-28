@@ -21,20 +21,21 @@ import { getLocalEvents } from "../lib/analytics";
 import { getLocalVisitorLocations } from "../lib/locations";
 
 const COLORS = {
-  gold: "#C9A227",
-  goldLight: "#DFB83E",
-  green: "#25D366",
-  muted: "#525252",
-  grid: "#262626",
-  text: "#A3A3A3",
+  primary: "#18181B",
+  secondary: "#6B7280",
+  green: "#059669",
+  muted: "#D1D5DB",
+  grid: "#E5E7EB",
+  text: "#6B7280",
 };
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#141414",
-  border: "1px solid #C9A227",
-  borderRadius: "2px",
-  color: "#F5F5F5",
-  fontSize: "12px",
+  backgroundColor: "#FFFFFF",
+  border: "1px solid #E5E7EB",
+  borderRadius: "8px",
+  color: "#111827",
+  fontSize: "12.5px",
+  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.08)",
 };
 
 function dayKey(date) {
@@ -181,7 +182,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
     <div className="analytics">
       <div className="admin-head">
         <div>
-          <h2>Resumen / Analíticas</h2>
+          <h2>Resumen y analíticas</h2>
           <p className="muted" style={{ fontSize: 13 }}>
             Actividad anónima de los últimos 30 días en la tienda pública.
           </p>
@@ -192,7 +193,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
       </div>
 
       {tableMissing && (
-        <div className="form-error" style={{ marginBottom: 20 }}>
+        <div className="form-error" style={{ marginBottom: 4 }}>
           La tabla <code>analytics_events</code> aún no existe en Supabase. Ejecuta <code>supabase/analytics.sql</code> en el SQL Editor para guardar las visitas reales de todos tus clientes.
         </div>
       )}
@@ -201,7 +202,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
         <div className="kpi-card">
           <div className="kpi-card__head">
             <span>Visitas totales</span>
-            <Eye size={18} className="kpi-card__icon" />
+            <Eye size={17} className="kpi-card__icon" />
           </div>
           <strong className="kpi-card__val">{loading ? "—" : metrics.totalViews}</strong>
           <small className="muted">Páginas vistas registradas</small>
@@ -210,7 +211,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
         <div className="kpi-card">
           <div className="kpi-card__head">
             <span>Nuevos vs. recurrentes</span>
-            <Users size={18} className="kpi-card__icon" />
+            <Users size={17} className="kpi-card__icon" />
           </div>
           <strong className="kpi-card__val">
             {loading ? "—" : `${metrics.newUsers} / ${metrics.returningUsers}`}
@@ -221,9 +222,9 @@ export default function AnalyticsAdmin({ onGoProducts }) {
         <div className="kpi-card">
           <div className="kpi-card__head">
             <span>Clics a WhatsApp</span>
-            <MessageCircle size={18} style={{ color: "var(--wa)" }} />
+            <MessageCircle size={17} style={{ color: COLORS.green }} />
           </div>
-          <strong className="kpi-card__val" style={{ color: "var(--wa)" }}>
+          <strong className="kpi-card__val" style={{ color: COLORS.green }}>
             {loading ? "—" : metrics.waClicks}
           </strong>
           <small className="muted">Intenciones de pedido o consulta</small>
@@ -232,9 +233,9 @@ export default function AnalyticsAdmin({ onGoProducts }) {
         <div className="kpi-card">
           <div className="kpi-card__head">
             <span>Stock bajo (&lt; 3)</span>
-            <AlertTriangle size={18} style={{ color: metrics.lowStockProducts.length ? "var(--bad)" : "var(--gold)" }} />
+            <AlertTriangle size={17} style={{ color: metrics.lowStockProducts.length ? "#B45309" : "#9CA3AF" }} />
           </div>
-          <strong className="kpi-card__val" style={{ color: metrics.lowStockProducts.length ? "var(--bad)" : "var(--text)" }}>
+          <strong className="kpi-card__val" style={{ color: metrics.lowStockProducts.length ? "#B45309" : "#111827" }}>
             {loading ? "—" : metrics.lowStockProducts.length}
           </strong>
           <small className="muted">Productos por reabastecer</small>
@@ -250,14 +251,14 @@ export default function AnalyticsAdmin({ onGoProducts }) {
           <div className="chart-box">
             <ResponsiveContainer width="100%" height={270}>
               <AreaChart data={metrics.daily} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" />
-                <XAxis dataKey="fecha" stroke={COLORS.text} fontSize={12} />
-                <YAxis stroke={COLORS.text} fontSize={12} allowDecimals={false} />
+                <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="fecha" stroke={COLORS.text} fontSize={12} tickLine={false} axisLine={{ stroke: COLORS.grid }} />
+                <YAxis stroke={COLORS.text} fontSize={12} allowDecimals={false} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Area type="monotone" dataKey="visitas" name="Visitas" stroke={COLORS.gold} fill="rgba(201, 162, 39, 0.18)" strokeWidth={2} />
-                <Area type="monotone" dataKey="carrito" name="Carrito" stroke="#F5F5F5" fill="rgba(245, 245, 245, 0.08)" strokeWidth={2} />
-                <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke={COLORS.green} fill="rgba(37, 211, 102, 0.12)" strokeWidth={2} />
+                <Area type="monotone" dataKey="visitas" name="Visitas" stroke={COLORS.primary} fill="rgba(24, 24, 27, 0.08)" strokeWidth={2} />
+                <Area type="monotone" dataKey="carrito" name="Carrito" stroke={COLORS.secondary} fill="rgba(107, 114, 128, 0.08)" strokeWidth={2} />
+                <Area type="monotone" dataKey="whatsapp" name="WhatsApp" stroke={COLORS.green} fill="rgba(5, 150, 105, 0.1)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -276,7 +277,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
                 <PieChart>
                   <Pie data={metrics.devices} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={3}>
                     {metrics.devices.map((entry, idx) => (
-                      <Cell key={entry.name} fill={idx === 0 ? COLORS.gold : COLORS.muted} stroke="#0A0A0A" />
+                      <Cell key={entry.name} fill={idx === 0 ? COLORS.primary : COLORS.muted} stroke="#FFFFFF" />
                     ))}
                   </Pie>
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
@@ -298,13 +299,13 @@ export default function AnalyticsAdmin({ onGoProducts }) {
             ) : (
               <ResponsiveContainer width="100%" height={270}>
                 <BarChart data={metrics.topProducts} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="shortName" stroke={COLORS.text} fontSize={11} />
-                  <YAxis stroke={COLORS.text} fontSize={12} allowDecimals={false} />
+                  <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="shortName" stroke={COLORS.text} fontSize={11} tickLine={false} axisLine={{ stroke: COLORS.grid }} />
+                  <YAxis stroke={COLORS.text} fontSize={12} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="vistas" name="Vistas" fill={COLORS.gold} radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="carrito" name="Al carrito" fill={COLORS.green} radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="vistas" name="Vistas" fill={COLORS.primary} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="carrito" name="Al carrito" fill={COLORS.green} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -342,7 +343,7 @@ export default function AnalyticsAdmin({ onGoProducts }) {
         <div className="chart-card chart-card--full">
           <div className="chart-card__head">
             <h3 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <MapPin size={16} style={{ color: "var(--gold)" }} /> Visitas por departamento
+              <MapPin size={16} style={{ color: "#6B7280" }} /> Visitas por departamento
             </h3>
             <span className="muted">{locations.length} ubicaciones registradas (30 días)</span>
           </div>

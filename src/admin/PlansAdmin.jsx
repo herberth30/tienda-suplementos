@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus } from "lucide-react";
+import { Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { formatPrice } from "../lib/format";
 import { cleanText, cleanMultiline, toNumber, toInt } from "../lib/sanitize";
 import Combobox from "./Combobox";
+import { RowActionMenu } from "./ui";
 
 const DEFAULT_GROUPS = ["General", "Estudiantes", "Grupal"];
 
@@ -382,7 +383,7 @@ export default function PlansAdmin() {
                 <th>Precio</th>
                 <th>Inscripción</th>
                 <th>Estado</th>
-                <th></th>
+                <th style={{ textAlign: "right" }}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -391,41 +392,46 @@ export default function PlansAdmin() {
                 const feeVal = specific ? Number(r.enrollment_fee) : generalFee;
                 return (
                   <tr key={r.id}>
-                    <td>{r.sort_order}</td>
+                    <td className="muted">{r.sort_order}</td>
                     <td>
                       <span className="muted">{r.group_name || "General"}</span>
                     </td>
                     <td>
-                      <strong>{r.name}</strong>
+                      <strong style={{ fontWeight: 500 }}>{r.name}</strong>
                       {r.is_featured ? <span className="muted"> · Destacado</span> : null}
                     </td>
-                    <td>
+                    <td style={{ fontVariantNumeric: "tabular-nums" }}>
                       {formatPrice(r.price)} <span className="muted">{r.period}</span>
                     </td>
                     <td>
                       {feeVal <= 0 ? (
-                        <span style={{ color: "var(--ok)", fontWeight: 600 }}>Gratis</span>
+                        <span style={{ color: "#047857", fontWeight: 500 }}>Gratis</span>
                       ) : (
-                        <span>{formatPrice(feeVal)}</span>
+                        <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatPrice(feeVal)}</span>
                       )}
-                      <span className="muted" style={{ fontSize: 11, display: "block" }}>
+                      <span className="muted" style={{ fontSize: 11.5, display: "block" }}>
                         {specific ? "Específica" : "General"}
                       </span>
                     </td>
                     <td>
-                      <span className={`pill-state ${r.is_active ? "pill-state--on" : "pill-state--off"}`}>{r.is_active ? "Visible" : "Oculto"}</span>
+                      <span className={`pill-state ${r.is_active ? "pill-state--on" : "pill-state--off"}`}>{r.is_active ? "Activo" : "Oculto"}</span>
                     </td>
-                    <td>
+                    <td style={{ textAlign: "right" }}>
                       <div className="actions">
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(toForm(r))}>
-                          Editar
+                          <Pencil size={13} /> Editar
                         </button>
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(r)}>
-                          {r.is_active ? "Ocultar" : "Mostrar"}
-                        </button>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(r)}>
-                          Eliminar
-                        </button>
+                        <RowActionMenu
+                          label={`Más acciones para ${r.name}`}
+                          items={[
+                            {
+                              label: r.is_active ? "Ocultar" : "Mostrar",
+                              icon: r.is_active ? EyeOff : Eye,
+                              onClick: () => toggle(r),
+                            },
+                            { label: "Eliminar", icon: Trash2, danger: true, onClick: () => remove(r) },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

@@ -157,8 +157,8 @@ export default function SettingsAdmin() {
           <small>Al guardarlo aquí se activa automáticamente en la tienda pública (requiere haber ejecutado supabase/analytics.sql).</small>
         </div>
 
-        <div className="field full" style={{ borderTop: "1px solid var(--line)", paddingTop: 18, marginTop: 6 }}>
-          <h3 style={{ fontSize: 18, color: "var(--gold)" }}>Envíos y recargo fuera de Santa Ana</h3>
+        <div className="field full" style={{ borderTop: "1px solid #E5E7EB", paddingTop: 18, marginTop: 6 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 600, color: "#111827" }}>Envíos y recargo fuera de Santa Ana</h3>
         </div>
         <div className="field">
           <label htmlFor="st-fee">Costo fijo fuera de Santa Ana (USD)</label>

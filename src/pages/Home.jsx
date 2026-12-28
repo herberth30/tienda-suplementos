@@ -71,8 +71,14 @@ export default function Home() {
         <div className="container">
           <div className="hero__content">
             <p className="eyebrow">Santa Ana, El Salvador</p>
-            <h1 id="hero-title">Suplementos y maquinaria de gimnasio</h1>
-            <p>Nutrición deportiva y suplementos de calidad. Envíos a todo El Salvador. Gimnasio en Santa Ana.</p>
+            <h1 id="hero-title">
+              GIMNASIO,
+              <br />
+              SUPLEMENTOS
+              <br />
+              Y MAQUINARIA
+            </h1>
+            <p>Entrena en nuestra sede de Santa Ana. Suplementos originales y venta de maquinaria profesional con envíos a todo El Salvador.</p>
             <div className="hero__cta">
               <Link to="/suplementos" className="btn btn-primary">
                 Ver suplementos

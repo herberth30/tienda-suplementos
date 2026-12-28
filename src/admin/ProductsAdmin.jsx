@@ -14,6 +14,7 @@ import {
   validateProductForm,
 } from "../lib/adminForms";
 import Combobox from "./Combobox";
+import { AdminSkeletonTable, RowActionMenu } from "./ui";
 
 function ImageManager({ images, onChange }) {
   const [busy, setBusy] = useState(false);
@@ -505,25 +506,31 @@ export default function ProductsAdmin() {
   });
 
   const toggleVisibility = async (r) => {
-    setBusyId(r.id);
-    const next = !r.is_active;
+    const prevVal = r.is_active;
+    const next = !prevVal;
+    // Optimistic update so the pill switch responds instantly
+    setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, is_active: next } : x)));
     const { error: err } = await supabase.from("products").update({ is_active: next }).eq("id", r.id);
-    setBusyId(null);
-    if (err) return toast.error(err.message);
+    if (err) {
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, is_active: prevVal } : x)));
+      return toast.error(err.message);
+    }
     toast.success(next ? `"${r.name}" ahora es visible.` : `"${r.name}" quedó oculto.`);
-    refresh();
+    reload();
   };
 
   const adjustStock = async (r, delta) => {
     const current = Number(r.stock) || 0;
     const next = Math.max(0, current + delta);
     if (next === current) return;
-    setBusyId(r.id);
-    const { error: err } = await supabase.from("products").update({ stock: next }).eq("id", r.id);
-    setBusyId(null);
-    if (err) return toast.error(err.message);
+    // Optimistic update so the counter changes instantaneously without freezing
     setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, stock: next } : x)));
-    toast.success(`Stock de "${r.name}": ${next}`);
+    const { error: err } = await supabase.from("products").update({ stock: next }).eq("id", r.id);
+    if (err) {
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, stock: current } : x)));
+      return toast.error(err.message);
+    }
+    toast.success(`Stock actualizado: ${r.name} (${next})`);
     reload();
   };
 
@@ -604,11 +611,7 @@ export default function ProductsAdmin() {
       </div>
 
       {loading ? (
-        <div className="admin-skeletons">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="admin-skeleton-row" />
-          ))}
-        </div>
+        <AdminSkeletonTable rows={6} />
       ) : list.length === 0 ? (
         <div className="empty">
           <h3>Sin productos</h3>
@@ -619,13 +622,13 @@ export default function ProductsAdmin() {
           <table className="table">
             <thead>
               <tr>
-                <th></th>
+                <th style={{ width: 64 }}></th>
                 <th>Producto</th>
                 <th>Categoría</th>
                 <th>Precio</th>
-                <th>Stock rápido</th>
+                <th>Stock</th>
                 <th>Visible</th>
-                <th></th>
+                <th style={{ textAlign: "right" }}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -633,24 +636,24 @@ export default function ProductsAdmin() {
                 const isBusy = busyId === r.id;
                 const st = Number(r.stock) || 0;
                 return (
-                  <tr key={r.id} style={{ opacity: isBusy ? 0.65 : 1 }}>
+                  <tr key={r.id} style={{ opacity: isBusy ? 0.6 : 1 }}>
                     <td>{r.images?.[0] ? <img src={r.images[0]} alt="" /> : <div className="table__placeholder" />}</td>
                     <td>
-                      <strong>{r.name}</strong>
-                      <div className="muted" style={{ fontSize: 12 }}>
+                      <strong style={{ fontWeight: 500 }}>{r.name}</strong>
+                      <div className="muted" style={{ fontSize: 12.5 }}>
                         {r.brand} · {PRODUCT_TYPES[r.type]}
                         {r.is_featured ? " · Destacado" : ""}
                       </div>
                     </td>
-                    <td>{r.category}</td>
-                    <td>{formatPrice(r.price)}</td>
+                    <td className="muted">{r.category}</td>
+                    <td style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{formatPrice(r.price)}</td>
                     <td>
                       <div className="quick-stock">
-                        <button type="button" aria-label={`Restar stock a ${r.name}`} onClick={() => adjustStock(r, -1)} disabled={isBusy || st <= 0}>
+                        <button type="button" aria-label={`Restar stock a ${r.name}`} onClick={() => adjustStock(r, -1)} disabled={st <= 0}>
                           <Minus size={13} />
                         </button>
                         <span className={st === 0 ? "stock-zero" : st < 3 ? "stock-low" : ""}>{st}</span>
-                        <button type="button" aria-label={`Sumar stock a ${r.name}`} onClick={() => adjustStock(r, 1)} disabled={isBusy}>
+                        <button type="button" aria-label={`Sumar stock a ${r.name}`} onClick={() => adjustStock(r, 1)}>
                           <Plus size={13} />
                         </button>
                       </div>
@@ -663,23 +666,24 @@ export default function ProductsAdmin() {
                         aria-label={r.is_active ? `Ocultar ${r.name}` : `Mostrar ${r.name}`}
                         className={`switch ${r.is_active ? "on" : ""}`}
                         onClick={() => toggleVisibility(r)}
-                        disabled={isBusy}
                       >
                         <span className="switch__thumb" />
-                        <span className="switch__label">{r.is_active ? <Eye size={13} /> : <EyeOff size={13} />}</span>
                       </button>
                     </td>
-                    <td>
+                    <td style={{ textAlign: "right" }}>
                       <div className="actions">
-                        <button type="button" className="btn btn-outline btn-sm" title="Editar" onClick={() => setEditing(productToForm(r))} disabled={isBusy}>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(productToForm(r))} disabled={isBusy}>
                           <Pencil size={13} /> Editar
                         </button>
-                        <button type="button" className="btn btn-outline btn-sm" title="Duplicar" onClick={() => duplicate(r)} disabled={isBusy}>
-                          <Copy size={13} />
-                        </button>
-                        <button type="button" className="btn btn-danger btn-sm" title="Eliminar" onClick={() => remove(r)} disabled={isBusy}>
-                          <Trash2 size={13} />
-                        </button>
+                        <RowActionMenu
+                          disabled={isBusy}
+                          label={`Más acciones para ${r.name}`}
+                          items={[
+                            { label: "Duplicar", icon: Copy, onClick: () => duplicate(r) },
+                            { label: r.is_active ? "Ocultar" : "Mostrar", icon: r.is_active ? EyeOff : Eye, onClick: () => toggleVisibility(r) },
+                            { label: "Eliminar", icon: Trash2, danger: true, onClick: () => remove(r) },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

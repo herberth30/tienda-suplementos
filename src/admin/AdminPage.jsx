@@ -11,9 +11,10 @@ import SettingsAdmin from "./SettingsAdmin";
 import HomeCategoriesAdmin from "./HomeCategoriesAdmin";
 import SectionsAdmin from "./SectionsAdmin";
 import UsersAdmin from "./UsersAdmin";
+import "./admin.css";
 
 const NAV_ITEMS = [
-  { id: "analytics", label: "Resumen / Analíticas", icon: BarChart3 },
+  { id: "analytics", label: "Resumen y analíticas", icon: BarChart3 },
   { id: "sections", label: "Secciones del catálogo", icon: Layers },
   { id: "products", label: "Productos", icon: Package },
   { id: "home", label: "Página principal", icon: LayoutGrid },
@@ -24,11 +25,12 @@ const NAV_ITEMS = [
 
 const NO_ACCESS_MSG = "Tu cuenta no tiene acceso al panel de IronGain SV. Pide al administrador que te invite.";
 
-const ROLE_LABELS = {
-  owner: "Propietario",
-  admin: "Administrador",
-  editor: "Editor",
-};
+function getInitials(name, email) {
+  const source = String(name || email || "IG").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
 
 function useNoIndex() {
   useEffect(() => {
@@ -43,9 +45,9 @@ function useNoIndex() {
 
 function NotConfigured() {
   return (
-    <div className="login">
+    <div className="admin-login">
       <div className="login__box" style={{ width: "min(560px,100%)" }}>
-        <h1 style={{ fontSize: 28 }}>Panel de administración</h1>
+        <h1 style={{ fontSize: 22 }}>Panel de administración</h1>
         <p className="muted">
           Supabase no está configurado, por lo que la tienda funciona con datos de ejemplo y no hay nada que administrar todavía.
         </p>
@@ -185,15 +187,14 @@ function Login({ externalError, onClearExternalError }) {
   const activeError = error || externalError;
 
   return (
-    <div className="login">
+    <div className="admin-login">
       <div className="login__box">
-        <div>
-          <div className="logo">
-            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img logo__img--admin" />
+        <div className="admin-login__brand">
+          <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img--admin" />
+          <div>
+            <strong>IronGain SV</strong>
+            <span>Panel de administración</span>
           </div>
-          <p className="muted" style={{ marginTop: 8 }}>
-            Acceso para administración
-          </p>
         </div>
 
         <div className="login-tabs" role="tablist" aria-label="Tipo de acceso">
@@ -450,7 +451,14 @@ export default function AdminPage() {
 
   if (!isSupabaseConfigured) return <NotConfigured />;
   if (session === undefined || (session && checkingAccess && !adminUser)) {
-    return <div className="login muted">{session === undefined ? "Cargando..." : "Verificando acceso..."}</div>;
+    return (
+      <div className="admin-login">
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 10, color: "#6b7280", fontSize: 14 }}>
+          <Loader2 size={18} className="spin" />
+          <span>{session === undefined ? "Cargando panel..." : "Verificando acceso..."}</span>
+        </div>
+      </div>
+    );
   }
   if (!session || !adminUser) {
     return <Login externalError={authError} onClearExternalError={() => setAuthError("")} />;
@@ -461,31 +469,23 @@ export default function AdminPage() {
     setSidebarOpen(false);
   };
 
+  const displayName = adminUser.full_name?.trim() || session.user.email;
+  const initials = getInitials(adminUser.full_name, session.user.email);
+
   return (
     <div className="admin-shell">
       {sidebarOpen && <div className="admin-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Menú de administración">
         <div className="admin-sidebar__brand">
-          <Link to="/" className="logo" aria-label="IronGain SV">
-            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img" />
+          <Link to="/" className="admin-brand-link" aria-label="IronGain SV">
+            <img src="/img/logo.jpeg" alt="IronGain SV" />
+            <strong>IronGain</strong>
+            <span>Admin</span>
           </Link>
           <button type="button" className="icon-btn admin-sidebar__close" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)}>
-            <X size={20} />
+            <X size={18} />
           </button>
-        </div>
-
-        <div className="admin-sidebar__user">
-          <small>Sesión activa</small>
-          <span>{adminUser.full_name || session.user.email}</span>
-          {adminUser.full_name && (
-            <small style={{ textTransform: "none", letterSpacing: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {session.user.email}
-            </small>
-          )}
-          <span className={`role-badge role-badge--${adminUser.role} admin-sidebar__role`}>
-            {ROLE_LABELS[adminUser.role] || adminUser.role}
-          </span>
         </div>
 
         <nav className="admin-nav">
@@ -498,7 +498,7 @@ export default function AdminPage() {
                 className={`admin-nav__item ${tab === item.id ? "on" : ""}`}
                 onClick={() => selectTab(item.id)}
               >
-                <Icon size={17} aria-hidden="true" />
+                <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
                 <span>{item.label}</span>
               </button>
             );
@@ -506,12 +506,29 @@ export default function AdminPage() {
         </nav>
 
         <div className="admin-sidebar__foot">
-          <Link to="/" className="btn btn-outline btn-sm btn-block">
-            <ExternalLink size={14} /> Ver tienda
+          <Link to="/" className="admin-store-link">
+            <ExternalLink size={15} aria-hidden="true" />
+            <span>Ver tienda</span>
           </Link>
-          <button type="button" className="btn btn-outline btn-sm btn-block" onClick={() => supabase.auth.signOut()}>
-            <LogOut size={14} /> Cerrar sesión
-          </button>
+
+          <div className="admin-profile-card">
+            <div className="admin-avatar" aria-hidden="true">
+              {initials}
+            </div>
+            <div className="admin-profile-card__info">
+              <strong title={displayName}>{displayName}</strong>
+              <small title={session.user.email}>{session.user.email}</small>
+            </div>
+            <button
+              type="button"
+              className="admin-profile-card__logout"
+              onClick={() => supabase.auth.signOut()}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -520,9 +537,10 @@ export default function AdminPage() {
           <button type="button" className="icon-btn" aria-label="Abrir menú" onClick={() => setSidebarOpen(true)}>
             <Menu size={20} />
           </button>
-          <div className="logo">
-            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img logo__img--sm" />
-          </div>
+          <Link to="/" className="admin-brand-link">
+            <img src="/img/logo.jpeg" alt="IronGain SV" />
+            <strong>IronGain</strong>
+          </Link>
           <Link to="/" className="btn btn-outline btn-sm">
             Tienda
           </Link>

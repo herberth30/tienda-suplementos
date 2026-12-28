@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowUp, ArrowDown, Eye, EyeOff, Loader2, Navigation, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { cleanText, cleanMultiline, slugify, SLUG_RE } from "../lib/sanitize";
+import { AdminSkeletonTable, RowActionMenu } from "./ui";
 
 const emptySection = (nextOrder = 1) => ({
   id: null,
@@ -273,11 +274,7 @@ export default function SectionsAdmin() {
       )}
 
       {loading ? (
-        <div className="admin-skeletons">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="admin-skeleton-row" />
-          ))}
-        </div>
+        <AdminSkeletonTable rows={3} />
       ) : rows.length === 0 ? (
         <div className="empty">
           <h3>Sin secciones creadas</h3>
@@ -298,7 +295,7 @@ export default function SectionsAdmin() {
                 <th>Ruta</th>
                 <th>En Navbar</th>
                 <th>Activa</th>
-                <th></th>
+                <th style={{ textAlign: "right" }}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -317,9 +314,9 @@ export default function SectionsAdmin() {
                       </div>
                     </td>
                     <td>
-                      <strong>{r.name}</strong>
+                      <strong style={{ fontWeight: 500 }}>{r.name}</strong>
                       {r.description && (
-                        <div className="muted" style={{ fontSize: 12, maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <div className="muted" style={{ fontSize: 12.5, maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {r.description}
                         </div>
                       )}
@@ -338,9 +335,6 @@ export default function SectionsAdmin() {
                         disabled={isBusy}
                       >
                         <span className="switch__thumb" />
-                        <span className="switch__label">
-                          <Navigation size={12} />
-                        </span>
                       </button>
                     </td>
                     <td>
@@ -354,17 +348,25 @@ export default function SectionsAdmin() {
                         disabled={isBusy}
                       >
                         <span className="switch__thumb" />
-                        <span className="switch__label">{r.is_active ? <Eye size={13} /> : <EyeOff size={13} />}</span>
                       </button>
                     </td>
-                    <td>
+                    <td style={{ textAlign: "right" }}>
                       <div className="actions">
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(toForm(r))} disabled={isBusy}>
                           <Pencil size={13} /> Editar
                         </button>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(r)} disabled={isBusy}>
-                          <Trash2 size={13} />
-                        </button>
+                        <RowActionMenu
+                          disabled={isBusy}
+                          label={`Más acciones para ${r.name}`}
+                          items={[
+                            {
+                              label: r.is_active ? "Desactivar" : "Activar",
+                              icon: r.is_active ? EyeOff : Eye,
+                              onClick: () => toggleField(r, "is_active", "activada", "desactivada"),
+                            },
+                            { label: "Eliminar", icon: Trash2, danger: true, onClick: () => remove(r) },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

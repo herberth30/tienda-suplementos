@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, Loader2, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, Loader2, Plus, Power, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { cleanText, isValidEmail } from "../lib/sanitize";
+import { AdminDrawer, AdminSkeletonTable, RowActionMenu } from "./ui";
 
 const ACCESS_URL = "https://irongainsv.vercel.app/admin";
 
@@ -67,6 +68,7 @@ export default function UsersAdmin({ currentUser }) {
   const [inviteError, setInviteError] = useState("");
   const [lastInvited, setLastInvited] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const canManage = currentUser?.role === "owner" || currentUser?.role === "admin";
 
@@ -176,7 +178,8 @@ export default function UsersAdmin({ currentUser }) {
     setFullName("");
     setEmail("");
     setRole("editor");
-    toast.success(`Invitación creada para ${cleanName}.`);
+    setInviteOpen(false);
+    toast.success(`Usuario invitado: ${cleanName}`);
     load();
   };
 
@@ -234,10 +237,25 @@ export default function UsersAdmin({ currentUser }) {
             Controla quién puede acceder al panel de administración con Google o correo electrónico.
           </p>
         </div>
-        <button type="button" className="btn btn-outline btn-sm" onClick={copyAccessLink}>
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? "Enlace copiado" : "Copiar enlace de acceso"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={copyAccessLink}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? "Enlace copiado" : "Copiar enlace"}
+          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={missingTable}
+              onClick={() => {
+                setInviteError("");
+                setInviteOpen(true);
+              }}
+            >
+              <Plus size={15} /> Invitar usuario
+            </button>
+          )}
+        </div>
       </div>
 
       {missingTable && (
@@ -247,107 +265,108 @@ export default function UsersAdmin({ currentUser }) {
         </div>
       )}
 
-      {canManage ? (
-        <form className="panel" onSubmit={handleInvite} noValidate>
-          <div className="admin-head" style={{ marginBottom: 0 }}>
-            <h3 style={{ fontSize: 20 }}>Invitar nuevo usuario</h3>
-          </div>
-
-          {inviteError && (
-            <div className="form-error" role="alert">
-              {inviteError}
-            </div>
-          )}
-
-          <div className="form-grid">
-            <div className="field">
-              <label htmlFor="usr-name">Nombre</label>
-              <input
-                id="usr-name"
-                className="input"
-                maxLength={120}
-                placeholder="Ej. María López"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                disabled={missingTable || inviteBusy}
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="usr-email">Correo electrónico</label>
-              <input
-                id="usr-email"
-                className="input"
-                type="email"
-                maxLength={254}
-                placeholder="colaborador@gmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={missingTable || inviteBusy}
-                required
-              />
-            </div>
-
-            <div className="field full">
-              <label htmlFor="usr-role">Rol</label>
-              <select
-                id="usr-role"
-                className="select"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                disabled={missingTable || inviteBusy}
-              >
-                <option value="editor">Editor - subir productos y contenido</option>
-                <option value="admin">Administrador</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <button type="submit" className="btn btn-primary" disabled={missingTable || inviteBusy}>
-              {inviteBusy ? (
-                <>
-                  <Loader2 size={15} className="spin" /> Invitando...
-                </>
-              ) : (
-                <>
-                  <UserPlus size={15} /> Invitar usuario
-                </>
-              )}
-            </button>
-          </div>
-
-          {lastInvited && (
-            <div className="invite-link-box" role="status">
-              <div style={{ display: "grid", gap: 4 }}>
-                <strong>Invitación lista para {lastInvited.full_name}</strong>
-                <span className="muted" style={{ fontSize: 13 }}>
-                  Comparte este enlace por WhatsApp para que ingrese con <strong>{lastInvited.email}</strong> (Google o correo):
-                </span>
-                <code className="invite-link-box__url">{ACCESS_URL}</code>
-              </div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={copyAccessLink}>
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Enlace copiado" : "Copiar enlace de acceso"}
-              </button>
-            </div>
-          )}
-        </form>
-      ) : (
-        <div className="panel" style={{ padding: 18 }}>
+      {!canManage && (
+        <div className="panel" style={{ padding: 16 }}>
           <p className="muted" style={{ fontSize: 13.5 }}>
             Solo el Propietario o un Administrador puede invitar usuarios, cambiar roles o desactivar cuentas.
           </p>
         </div>
       )}
 
-      {loading ? (
-        <div className="admin-skeletons">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="admin-skeleton-row" />
-          ))}
+      {lastInvited && (
+        <div className="invite-link-box" role="status">
+          <div style={{ display: "grid", gap: 4 }}>
+            <strong>Invitación lista para {lastInvited.full_name}</strong>
+            <span style={{ fontSize: 13 }}>
+              Comparte este enlace para que ingrese con <strong>{lastInvited.email}</strong> (Google o correo):
+            </span>
+            <code className="invite-link-box__url">{ACCESS_URL}</code>
+          </div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={copyAccessLink}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? "Enlace copiado" : "Copiar enlace"}
+          </button>
         </div>
+      )}
+
+      <AdminDrawer
+        open={inviteOpen}
+        title="Invitar usuario"
+        subtitle="Autoriza un correo para ingresar con Google o contraseña."
+        onClose={() => !inviteBusy && setInviteOpen(false)}
+        footer={
+          <>
+            <button type="button" className="btn btn-outline" onClick={() => setInviteOpen(false)} disabled={inviteBusy}>
+              Cancelar
+            </button>
+            <button type="submit" form="invite-user-form" className="btn btn-primary" disabled={missingTable || inviteBusy}>
+              {inviteBusy ? (
+                <>
+                  <Loader2 size={15} className="spin" /> Invitando...
+                </>
+              ) : (
+                <>
+                  <UserPlus size={15} /> Enviar invitación
+                </>
+              )}
+            </button>
+          </>
+        }
+      >
+        <form id="invite-user-form" onSubmit={handleInvite} style={{ display: "grid", gap: 16 }} noValidate>
+          {inviteError && (
+            <div className="form-error" role="alert">
+              {inviteError}
+            </div>
+          )}
+
+          <div className="field">
+            <label htmlFor="usr-name">Nombre completo</label>
+            <input
+              id="usr-name"
+              className="input"
+              maxLength={120}
+              placeholder="Ej. María López"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              disabled={missingTable || inviteBusy}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="usr-email">Correo electrónico</label>
+            <input
+              id="usr-email"
+              className="input"
+              type="email"
+              maxLength={254}
+              placeholder="colaborador@gmail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={missingTable || inviteBusy}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="usr-role">Rol</label>
+            <select
+              id="usr-role"
+              className="select"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              disabled={missingTable || inviteBusy}
+            >
+              <option value="editor">Editor — productos y contenido</option>
+              <option value="admin">Administrador — acceso completo</option>
+            </select>
+          </div>
+        </form>
+      </AdminDrawer>
+
+      {loading ? (
+        <AdminSkeletonTable rows={4} />
       ) : rows.length === 0 ? (
         <div className="empty">
           <h3>Sin usuarios registrados</h3>
@@ -377,17 +396,15 @@ export default function UsersAdmin({ currentUser }) {
                     <td>
                       <div style={{ display: "grid", gap: 2 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                          <strong>{u.full_name || "Sin nombre"}</strong>
+                          <strong style={{ fontWeight: 500 }}>{u.full_name || "Sin nombre"}</strong>
                           {isSelf && <span className="users-self-tag">Tú</span>}
                         </div>
-                        <small className="muted" style={{ fontSize: 11.5 }}>
+                        <small className="muted" style={{ fontSize: 12 }}>
                           {formatLastAccess(u.last_sign_in_at)}
                         </small>
                       </div>
                     </td>
-                    <td>
-                      <span>{u.email}</span>
-                    </td>
+                    <td className="muted">{u.email}</td>
                     <td>
                       <span className={`role-badge role-badge--${u.role}`}>
                         {ROLE_LABELS[u.role] || u.role}
@@ -398,14 +415,14 @@ export default function UsersAdmin({ currentUser }) {
                         {STATUS_LABELS[u.status] || u.status}
                       </span>
                     </td>
-                    <td>
+                    <td style={{ textAlign: "right" }}>
                       <div className="actions">
                         {isOwner ? (
                           <span className="users-protected">
                             <ShieldCheck size={14} aria-hidden="true" /> Protegido
                           </span>
                         ) : isSelf ? (
-                          <span className="muted" style={{ fontSize: 12 }}>
+                          <span className="muted" style={{ fontSize: 12.5 }}>
                             Tu cuenta
                           </span>
                         ) : canManage ? (
@@ -420,23 +437,23 @@ export default function UsersAdmin({ currentUser }) {
                               <option value="editor">Editor</option>
                               <option value="admin">Administrador</option>
                             </select>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              onClick={() => handleToggleStatus(u)}
+                            <RowActionMenu
                               disabled={isBusy}
-                            >
-                              {u.status === "disabled" ? "Activar" : "Desactivar"}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              aria-label={`Eliminar a ${u.email}`}
-                              onClick={() => handleDelete(u)}
-                              disabled={isBusy}
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                              label={`Acciones para ${u.email}`}
+                              items={[
+                                {
+                                  label: u.status === "disabled" ? "Activar cuenta" : "Desactivar cuenta",
+                                  icon: Power,
+                                  onClick: () => handleToggleStatus(u),
+                                },
+                                {
+                                  label: "Eliminar usuario",
+                                  icon: Trash2,
+                                  danger: true,
+                                  onClick: () => handleDelete(u),
+                                },
+                              ]}
+                            />
                           </>
                         ) : (
                           <span className="muted">—</span>
